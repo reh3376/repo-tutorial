@@ -28,6 +28,7 @@ Every one must pass. CI runs the same checks on every pull request, plus an end-
 - **A test** for a fix or a new feature in `tests/`. A new content rule needs a case in `tests/test_content_checker.py` that breaks the valid fixture in exactly that way, and Forge's deck (`reh3376/forge`, `docs/tutorial.md`) must still pass with no errors. Never skip or remove a test to make a change pass.
 - **Both descriptions.** `SKILL.md` and `references/` are written for Claude, the README for people. When a command, a rule or a file changes, update both in the same pull request.
 - **No edits to the builder** (`skills/repo-tutorial/assets/tutorial-forge/`) as part of another change. Upgrading it is its own pull request: replace the files, update `tests/builder.sha256`, rebuild the reference tutorial and say what changed.
+- **Dependency updates** change only the builder's `package-lock.json`. Regenerate it with the project's npm (`npm update <package> --package-lock-only` in that folder, Node 22 with npm 10) rather than taking Dependabot's file as is: Dependabot's npm drops optional packages Puppeteer needs to download Chrome through a proxy, and `test_lockfile_is_complete` fails when that happens.
 - **No em dashes** in documentation or deck text; the content checker rejects them in decks.
 - **A CHANGELOG entry** under `## [Unreleased]` for anything a user would notice.
 

@@ -1,6 +1,6 @@
 # The builder: tutorial-forge
 
-This file describes the builder bundled with this skill (`assets/tutorial-forge/`, version 1.1.0) so you can author for it and diagnose it. You never implement, port, restyle or edit it: `tutorial.py init` copies it into the repository as `scripts/tutorial-forge/`, and `tutorial.py upgrade` replaces that copy. It is byte-identical to the builder that produces `https://reh3376.github.io/forge/`; the repository's tests hold it to a recorded hash of every file.
+This file describes the builder bundled with this skill (`assets/tutorial-forge/`, version 1.1.0) so you can author for it and diagnose it. You never implement, port, restyle or edit it: `tutorial.py init` copies it into the repository as `scripts/tutorial-forge/`, and `tutorial.py upgrade` replaces that copy. Its code is byte-identical to the builder that produces `https://reh3376.github.io/forge/`, and the repository's tests hold it to a recorded hash of every code file. Its `package-lock.json` takes dependency security updates.
 
 ## 1. Pipeline
 

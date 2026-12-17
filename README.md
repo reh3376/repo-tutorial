@@ -72,7 +72,7 @@ There are two parts:
 - **The skill** (`skills/repo-tutorial/`). Its `SKILL.md` tells Claude how to set up, research, write, check and hand over for publishing; its `references/` hold the content standard, the hosting steps, the builder's behaviour and the troubleshooting guide. It carries everything it installs, so setting up a repository needs no download beyond the builder's npm packages.
 - **`tutorial.py`** (`skills/repo-tutorial/scripts/tutorial.py`), a small program that installs the builder and checks into a repository (`init`), replaces them with newer copies (`upgrade`), reports what is installed and where it will be published (`status`), checks the tools a build needs (`doctor`), and checks the deck against the standard (`lint`). It needs only Python.
 
-The builder is **tutorial-forge**, the same builder (byte for byte) that makes the Forge, MDEMG and pro-manage tutorials. It runs on Node.js and uses a headless Chrome to draw the diagrams.
+The builder is **tutorial-forge**, the same builder code (byte for byte) that makes the Forge, MDEMG and pro-manage tutorials; its dependency lockfile is kept up to date here. It runs on Node.js and uses a headless Chrome to draw the diagrams.
 
 ## Start here
 
@@ -397,7 +397,7 @@ cd skills/repo-tutorial/assets/tutorial-forge && npm ci && npm test && cd -
 
 CI runs all of this on every pull request, plus an end-to-end job that installs the skill into an empty repository, builds and checks the starter, and builds and checks this repository's own tutorial. `main` is protected: changes land through pull requests that pass CI. A release is a pull request that raises the version; when it merges, GitHub tags it and publishes a release with the skill zip attached. See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/releasing.md](docs/releasing.md).
 
-The builder in `assets/tutorial-forge/` is held to a recorded hash of every file (`tests/builder.sha256`). Changing it is a deliberate, separate change: update the hashes in the same pull request and say why.
+The builder's code in `assets/tutorial-forge/` is held to a recorded hash of every file (`tests/builder.sha256`). Changing it is a deliberate, separate change: update the hashes in the same pull request and say why. Its `package-lock.json` is not hashed, so dependency security updates can land; a test checks instead that the lockfile matches `package.json`, keeps the `basic-ftp` security override, and still includes the optional packages Puppeteer uses to download Chrome through a proxy. Dependabot's npm drops those optional packages, so regenerate a Dependabot lockfile with `npm update <package> --package-lock-only` (npm 10, Node 22) before merging it.
 
 ## Limits
 

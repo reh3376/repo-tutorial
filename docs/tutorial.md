@@ -237,8 +237,8 @@ note:
 
 **The look and behaviour of every tutorial come from the builder, so the builder is the one thing that must never vary.**
 
-- The bundled builder is byte-identical to the one that builds `reh3376.github.io/forge`; rebuilding Forge's deck with it reproduces the live page exactly.
-- `tests/builder.sha256` records a hash of every builder file, and a test fails if any changes.
+- The bundled builder's code is byte-identical to the one that builds `reh3376.github.io/forge`; rebuilding Forge's deck with it reproduced the live page exactly.
+- `tests/builder.sha256` records a hash of every builder code file, and a test fails if any changes. The dependency lockfile is checked for completeness instead, so security updates can land.
 - `tutorial.py status` tells a repository whether its copy matches; `tutorial.py upgrade` replaces it.
 
 note:
