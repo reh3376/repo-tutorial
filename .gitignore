@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/
+.pytest_cache/
+node_modules/
+/build/
+/dist/
+*-tutorial.zip
+# This repository's own tutorial vendors the builder from skills/ at build time.
+/scripts/

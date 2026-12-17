@@ -1,0 +1,23 @@
+[project]
+name = "repo-tutorial"
+version = "1.0.0"
+description = "A Claude skill that builds and publishes an onboarding tutorial for a code repository on GitHub Pages"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/reh3376/repo-tutorial"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

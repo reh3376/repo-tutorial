@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "repo-tutorial",
+  "version": "1.0.0",
+  "description": "Build and publish an onboarding tutorial for a code repository: one static page with a contributor track and an end-user track, a contents sidebar, pre-rendered Mermaid diagrams and a glossary, checked in CI and hosted on GitHub Pages at https://<owner>.github.io/<repo>/.",
+  "author": {
+    "name": "reh3376",
+    "url": "https://github.com/reh3376"
+  },
+  "homepage": "https://github.com/reh3376/repo-tutorial",
+  "repository": "https://github.com/reh3376/repo-tutorial",
+  "license": "Apache-2.0",
+  "keywords": ["tutorial", "onboarding", "documentation", "github pages", "mermaid", "static site"]
+}

@@ -1,0 +1,86 @@
+name: Deploy Tutorial
+
+# Builds this repository's own tutorial (docs/tutorial.md), the way any repository using
+# the skill does, and on main publishes it to https://reh3376.github.io/repo-tutorial/.
+# The one difference: the builder and checks are not committed here. They are installed
+# from skills/repo-tutorial by `tutorial.py init` at the start of every run, so this page
+# is always built by the skill as it is on that commit. The content check runs --strict.
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "docs/tutorial.md"
+      - "tutorial.config.json"
+      - "skills/repo-tutorial/**"
+      - ".github/workflows/deploy-tutorial.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-tutorial-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    name: build-tutorial
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # puppeteer 25 and mermaid 12 (tutorial-forge 1.1.0) need Node 22.12+.
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: skills/repo-tutorial/assets/tutorial-forge/package-lock.json
+      - name: Install the builder and checks from the skill
+        run: python3 skills/repo-tutorial/scripts/tutorial.py init
+      - name: Install tutorial-forge dependencies
+        working-directory: scripts/tutorial-forge
+        env:
+          # Puppeteer downloads Chromium on install; the mermaid render needs it.
+          PUPPETEER_SKIP_DOWNLOAD: "false"
+        run: npm ci --no-audit --no-fund
+      - name: Test tutorial-forge (pins, slugs, TOC labels, favicon)
+        working-directory: scripts/tutorial-forge
+        run: npm test
+      - name: Build the tutorial
+        run: node scripts/tutorial-forge/cli.mjs build --config tutorial.config.json
+      - name: Verify the breadcrumb (drift gate)
+        run: python3 scripts/verify_tutorial_embed.py
+      - name: Check the build invariants
+        run: python3 scripts/check_tutorial_build.py
+      - name: Check the content against the standard
+        run: python3 scripts/check_tutorial_content.py --strict
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build/tutorial-static
+
+  deploy:
+    name: deploy-pages
+    needs: build
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Is GitHub Pages enabled for this repository?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/pages" >/dev/null 2>&1; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages is not enabled for ${GITHUB_REPOSITORY}; deploy skipped. Enable once with: gh api -X POST repos/${GITHUB_REPOSITORY}/pages -f build_type=workflow"
+          fi
+      - name: Deploy to GitHub Pages
+        if: steps.pages.outputs.enabled == 'true'
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

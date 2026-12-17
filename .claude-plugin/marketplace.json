@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "repo-tutorial",
+  "description": "The repo-tutorial plugin: onboarding tutorials for code repositories, published on GitHub Pages.",
+  "owner": {
+    "name": "reh3376",
+    "url": "https://github.com/reh3376"
+  },
+  "plugins": [
+    {
+      "name": "repo-tutorial",
+      "source": "./",
+      "description": "Build, check and publish a repository's onboarding tutorial with the bundled tutorial-forge builder."
+    }
+  ]
+}

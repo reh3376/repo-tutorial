@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Lint, unit tests (installer, content checker, builder integrity, versions, docs)
+  # and the builder's own tests.
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Install
+        run: uv sync --locked
+      - name: Lint
+        run: |
+          uv run ruff check
+          uv run ruff format --check
+      - name: Unit tests
+        run: uv run pytest -q
+      - name: Builder tests (pins, slugs, sidebar labels, favicon)
+        working-directory: skills/repo-tutorial/assets/tutorial-forge
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+
+  # Follows the README's "Do it by hand" steps in an empty repository, the way a new
+  # user would: doctor, init, npm ci (Chrome download included), build and check the
+  # starter, then a finished deck, then upgrade. Then builds this repository's own
+  # tutorial the same way and holds it to the content standard with no warnings.
+  e2e:
+    name: e2e
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up a fresh repository with tutorial.py init
+        run: |
+          T="$GITHUB_WORKSPACE/skills/repo-tutorial/scripts/tutorial.py"
+          echo "T=$T" >> "$GITHUB_ENV"
+          app="$RUNNER_TEMP/widget-api"
+          echo "APP=$app" >> "$GITHUB_ENV"
+          mkdir -p "$app" && cd "$app"
+          git init -q -b main
+          git remote add origin https://github.com/acme-co/widget-api.git
+          python3 "$T" init --title "Widget API" | tee "$RUNNER_TEMP/init.txt"
+          grep -q "https://acme-co.github.io/widget-api/" "$RUNNER_TEMP/init.txt"
+      - name: Install the builder (downloads Chrome) and run its tests
+        working-directory: ${{ env.APP }}/scripts/tutorial-forge
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+      - name: doctor finds everything
+        working-directory: ${{ env.APP }}
+        run: python3 "$T" doctor
+      - name: The starter builds and passes the build checks; lint fails only on its TODOs
+        working-directory: ${{ env.APP }}
+        run: |
+          make sync-tutorial-embed verify-tutorial-embed check-tutorial-build
+          if make lint-tutorial > "$RUNNER_TEMP/lint.txt"; then
+            echo "lint passed on the unfinished starter"; exit 1
+          fi
+          cat "$RUNNER_TEMP/lint.txt"
+          if grep "^ERROR" "$RUNNER_TEMP/lint.txt" | grep -v " C02 "; then
+            echo "the starter fails on more than its placeholders"; exit 1
+          fi
+      - name: A finished deck passes everything
+        working-directory: ${{ env.APP }}
+        run: |
+          cp "$GITHUB_WORKSPACE/tests/fixtures/valid/docs/tutorial.md" docs/tutorial.md
+          cp "$GITHUB_WORKSPACE/tests/fixtures/valid/tutorial.config.json" tutorial.config.json
+          make check-tutorial
+          python3 scripts/check_tutorial_content.py --strict
+      - name: upgrade and status
+        working-directory: ${{ env.APP }}
+        run: |
+          python3 "$T" upgrade
+          python3 "$T" status | tee "$RUNNER_TEMP/status.txt"
+          grep -q "matches the bundled copy" "$RUNNER_TEMP/status.txt"
+      - name: This repository's own tutorial builds and meets the standard with no warnings
+        run: |
+          python3 "$T" init
+          (cd scripts/tutorial-forge && npm ci --no-audit --no-fund)
+          make check-tutorial
+          python3 scripts/check_tutorial_content.py --strict
+
+  # Installs the Claude Code plugin from this checkout (README, Path A) and checks the
+  # installed copy carries the skill, its scripts and the builder.
+  plugin:
+    name: plugin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Claude Code
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Validate the plugin manifests
+        run: claude plugin validate .
+      - name: Install the plugin and find its files
+        run: |
+          claude plugin marketplace add "$GITHUB_WORKSPACE"
+          claude plugin install repo-tutorial@repo-tutorial
+          claude plugin list | tee "$RUNNER_TEMP/plugins.txt"
+          grep -q "repo-tutorial@repo-tutorial" "$RUNNER_TEMP/plugins.txt"
+          skill=$(dirname "$(find "$HOME/.claude/plugins" -path "*skills/repo-tutorial/SKILL.md" | head -1)")
+          test -f "$skill/scripts/tutorial.py"
+          test -f "$skill/assets/tutorial-forge/build.mjs"
+          python3 "$skill/scripts/tutorial.py" --version

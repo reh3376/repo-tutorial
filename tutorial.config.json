@@ -1,0 +1,31 @@
+{
+  "_comment": "tutorial-forge config for this repository's own tutorial (published at https://reh3376.github.io/repo-tutorial/). The builder and checks are installed from skills/repo-tutorial by `tutorial.py init` at build time.",
+  "deck": "docs/tutorial.md",
+  "output": "build/tutorial-static",
+  "title": "repo-tutorial Tutorial",
+  "acronyms": {
+    "expandCount": 1,
+    "extra": {
+      "PR": "Pull Request",
+      "SVG": "Scalable Vector Graphics"
+    },
+    "disabled": [],
+    "glossary": {
+      "enabled": true,
+      "label": "Glossary"
+    }
+  },
+  "mermaid": {
+    "theme": "default"
+  },
+  "toc": {
+    "enabled": true,
+    "minLevel": 1,
+    "maxLevel": 2,
+    "label": "Contents",
+    "graphs": {
+      "enabled": true,
+      "label": "Graphs"
+    }
+  }
+}

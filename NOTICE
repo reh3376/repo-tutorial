@@ -1,0 +1,14 @@
+repo-tutorial
+Copyright 2026 the repo-tutorial authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes the tutorial-forge builder (skills/repo-tutorial/assets/tutorial-forge),
+first written in the reh3376/mdemg repository and used by reh3376/forge.
+
+The builder's default favicon (skills/repo-tutorial/assets/tutorial-forge/templates/favicon.ico)
+is the generic icon from reveal-md, Copyright (c) Lars Kappert, licensed under the MIT License.
+
+Built pages are rendered with marked, Mermaid and highlight.js (MIT and BSD-3-Clause licences)
+and Puppeteer (Apache License 2.0), installed from npm when the builder is set up. They are not
+included in this repository.
