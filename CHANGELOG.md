@@ -4,6 +4,8 @@ Every release of repo-tutorial, newest first. The version is the skill's (in `py
 
 ## [Unreleased]
 
+- The builder hash check covers the builder's code only. `package-lock.json` is checked for completeness instead (it matches `package.json`, keeps the `basic-ftp` override and Puppeteer's optional proxy packages), so dependency security updates can land.
+
 ## [1.0.0] - 2026-12-17
 
 The first release.

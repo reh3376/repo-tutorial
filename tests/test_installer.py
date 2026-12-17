@@ -42,15 +42,49 @@ def repo(tmp_path: pathlib.Path) -> pathlib.Path:
     return tmp_path
 
 
+BUILDER = SKILL / "assets" / "tutorial-forge"
+LOCKFILE = "package-lock.json"
+
+
 def test_builder_is_the_verified_copy():
-    """The bundled builder is byte-identical to the one that builds reh3376.github.io/forge."""
-    builder = SKILL / "assets" / "tutorial-forge"
-    for line in (ROOT / "tests" / "builder.sha256").read_text().splitlines():
+    """The bundled builder's code is byte-identical to the one that builds reh3376.github.io/forge.
+
+    Every file is hashed except package-lock.json, which takes dependency security updates and is
+    checked by test_lockfile_is_complete instead.
+    """
+    lines = (ROOT / "tests" / "builder.sha256").read_text().splitlines()
+    for line in lines:
         digest, rel = line.split(maxsplit=1)
-        assert hashlib.sha256((builder / rel).read_bytes()).hexdigest() == digest, rel
-    listed = {line.split(maxsplit=1)[1] for line in (ROOT / "tests" / "builder.sha256").read_text().splitlines()}
-    present = {str(p) for p in tutorial.builder_files(builder)}
+        assert hashlib.sha256((BUILDER / rel).read_bytes()).hexdigest() == digest, rel
+    listed = {line.split(maxsplit=1)[1] for line in lines}
+    present = {str(p) for p in tutorial.builder_files(BUILDER)} - {LOCKFILE}
     assert present == listed
+
+
+def test_lockfile_is_complete():
+    """The lockfile installs what package.json asks for, including the optional peers npm 10 installs.
+
+    @puppeteer/browsers downloads Chrome through proxy-agent, an optional peer dependency. npm 10
+    (Node 22, what CI and users run) installs optional peers and records them in the lockfile;
+    Dependabot's npm drops them, which removes proxy support for the Chrome download and the
+    basic-ftp security override with it. A lockfile without them must be regenerated with
+    `npm update <package> --package-lock-only` before it is merged.
+    """
+    package = json.loads((BUILDER / "package.json").read_text())
+    lock = json.loads((BUILDER / LOCKFILE).read_text())
+    assert lock["lockfileVersion"] == 3
+    root = lock["packages"][""]
+    assert root["dependencies"] == package["dependencies"]
+    assert root.get("devDependencies", {}) == package.get("devDependencies", {})
+    for name, spec in package["dependencies"].items():
+        assert lock["packages"][f"node_modules/{name}"]["version"] == spec, name
+    for name in ("proxy-agent", "agent-base", "http-proxy-agent", "https-proxy-agent", "socks-proxy-agent"):
+        assert f"node_modules/{name}" in lock["packages"], f"{name} missing: regenerate the lockfile with npm 10"
+    override = package["overrides"]["basic-ftp"]
+    assert override.startswith("^")
+    want = tuple(int(x) for x in override[1:].split("."))
+    have = tuple(int(x) for x in lock["packages"]["node_modules/basic-ftp"]["version"].split("."))
+    assert have >= want and have[0] == want[0], f"basic-ftp {have} does not satisfy the override {override}"
 
 
 def test_init_creates_everything(repo):

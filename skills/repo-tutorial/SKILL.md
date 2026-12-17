@@ -7,7 +7,7 @@ description: Build, update and publish the onboarding tutorial for a code reposi
 
 A tutorial is one markdown file in the repository (`docs/tutorial.md`) that a bundled builder turns into one static page, checked by three scripts and published to GitHub Pages by a workflow. You never hand-write the page and never edit the builder. You run `tutorial.py` to install everything, then you research the repository and write the deck to the content standard, then you check, and the owner publishes.
 
-The worked reference is `https://reh3376.github.io/forge/` (source: `docs/tutorial.md` in `reh3376/forge`). Its builder is the one in `assets/tutorial-forge/`, byte for byte.
+The worked reference is `https://reh3376.github.io/forge/` (source: `docs/tutorial.md` in `reh3376/forge`). Its builder code is the one in `assets/tutorial-forge/`, byte for byte.
 
 ## What is in this skill
 
